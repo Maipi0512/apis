@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
+import com.uade.ecom.dto.MensajeResponseDTO;
 import com.uade.ecom.dto.ProductoRequestDTO;
 import com.uade.ecom.dto.VarianteProductoRequestDTO;
 import com.uade.ecom.model.Producto;
@@ -60,10 +61,11 @@ public class ProductoController {
         return productoService.updateProducto(id, productoRequestDTO);
     }
 
+    // Baja logica: el producto no se borra, queda inactivo (ver ProductoServiceImpl)
     @DeleteMapping("/{id}")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void deleteProducto(@PathVariable Long id) {
+    public MensajeResponseDTO deleteProducto(@PathVariable Long id) {
         productoService.deleteProducto(id);
+        return new MensajeResponseDTO("Producto dado de baja");
     }
 
     /**

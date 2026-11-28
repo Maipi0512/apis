@@ -50,6 +50,11 @@ public class Producto {
     @Column(name = "nombre", nullable = false)
     private String nombre;
 
+    // Opcional: los productos cargados antes de agregar este campo no la
+    // tienen (queda null). El front la muestra en el detalle del producto.
+    @Column(name = "descripcion", length = 1000)
+    private String descripcion;
+
     @Column(name = "precio", nullable = false)
     private BigDecimal precio;
 

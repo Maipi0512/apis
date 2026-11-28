@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.uade.ecom.dto.CategoriaRequestDTO;
+import com.uade.ecom.dto.MensajeResponseDTO;
 import com.uade.ecom.model.Categoria;
 import com.uade.ecom.service.CategoriaService;
 
@@ -56,8 +57,8 @@ public class CategoriaController {
     }
 
     @DeleteMapping("/{id}")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void deleteCategoria(@PathVariable Long id) {
+    public MensajeResponseDTO deleteCategoria(@PathVariable Long id) {
         categoriaService.deleteCategoria(id);
+        return new MensajeResponseDTO("Categoria eliminada");
     }
 }
