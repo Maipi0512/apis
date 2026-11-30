@@ -58,34 +58,97 @@ public class SeguridadConfig {
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
+                // Sin CSRF: no usamos cookies de sesion, el usuario se identifica
+                // con el token JWT que viaja en el header Authorization
                 .csrf(AbstractHttpConfigurer::disable)
+                // CORS: usa la configuracion de corsConfigurationSource() (abajo)
                 .cors(Customizer.withDefaults())
+
+                // ===================== PERMISOS POR ENDPOINT =====================
+                // Una regla por endpoint, agrupadas por quien puede usarlas.
+                // Spring revisa las reglas de arriba hacia abajo y aplica la
+                // PRIMERA que coincide.
                 .authorizeHttpRequests(req -> req
-                        .requestMatchers("/auth/**").permitAll()
-                        .requestMatchers("/error/**").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/productos/admin").hasAuthority("ADMIN")
-                        .requestMatchers(HttpMethod.GET, "/categorias/**", "/productos/**")
-                        .permitAll()
-                        .requestMatchers(HttpMethod.POST, "/categorias/**", "/productos/**")
-                        .hasAuthority("ADMIN")
-                        .requestMatchers(HttpMethod.PUT, "/categorias/**", "/productos/**")
-                        .hasAuthority("ADMIN")
-                        .requestMatchers(HttpMethod.DELETE, "/categorias/**", "/productos/**")
-                        .hasAuthority("ADMIN")
-                        // va antes que la regla de abajo: cancelar su propio pedido
-                        // lo puede hacer el CLIENTE (el service valida que sea suyo)
-                        .requestMatchers(HttpMethod.PUT, "/pedidos/*/cancelar").authenticated()
-                        .requestMatchers(HttpMethod.PUT, "/pedidos/**").hasAuthority("ADMIN")
-                        // comprar es un acto de CLIENTE: si el ADMIN pudiera pagar,
-                        // se crearia un pedido/pago "de prueba" que descuenta stock
-                        // real y mete plata en caja sin que haya un cliente de verdad
-                        .requestMatchers(HttpMethod.POST, "/pagos").hasAuthority("CLIENTE")
+
+                        // ---------- 0. EXCEPCION (tiene que ir primera) ----------
+                        // "GET /productos/{id}" (publico, mas abajo) tambien coincide
+                        // con "/productos/admin" ("admin" como si fuera un id). Si esta
+                        // regla fuera despues, la lista del admin quedaria publica.
+                        .requestMatchers(HttpMethod.GET, "/productos/admin").hasAuthority("ADMIN")      // productos activos e inactivos
+
+                        // ---------- 1. PUBLICOS: sin login ----------
+                        .requestMatchers(HttpMethod.POST, "/auth/registro").permitAll()                 // crear cuenta
+                        .requestMatchers(HttpMethod.POST, "/auth/login").permitAll()                    // ingresar (devuelve el token)
+                        .requestMatchers("/error").permitAll()                                          // respuesta de error de Spring
+                        .requestMatchers(HttpMethod.GET, "/categorias").permitAll()                     // listar categorias
+                        .requestMatchers(HttpMethod.GET, "/categorias/{id}").permitAll()                // ver una categoria
+                        .requestMatchers(HttpMethod.GET, "/productos").permitAll()                      // catalogo (solo activos)
+                        .requestMatchers(HttpMethod.GET, "/productos/{id}").permitAll()                 // ver un producto
+                        .requestMatchers(HttpMethod.GET, "/productos/{id}/imagen").permitAll()          // foto del producto
+
+                        // ---------- 2. SOLO ADMIN ----------
+                        // Categorias
+                        .requestMatchers(HttpMethod.POST, "/categorias").hasAuthority("ADMIN")                          // crear categoria
+                        .requestMatchers(HttpMethod.PUT, "/categorias/{id}").hasAuthority("ADMIN")                      // renombrar categoria
+                        .requestMatchers(HttpMethod.DELETE, "/categorias/{id}").hasAuthority("ADMIN")                   // borrar categoria
+                        // Productos
+                        .requestMatchers(HttpMethod.POST, "/productos").hasAuthority("ADMIN")                           // crear producto
+                        .requestMatchers(HttpMethod.PUT, "/productos/{id}").hasAuthority("ADMIN")                       // modificar producto
+                        .requestMatchers(HttpMethod.DELETE, "/productos/{id}").hasAuthority("ADMIN")                    // dar de baja (baja logica)
+                        .requestMatchers(HttpMethod.PUT, "/productos/{id}/activar").hasAuthority("ADMIN")               // reactivar producto
+                        .requestMatchers(HttpMethod.POST, "/productos/{id}/imagen").hasAuthority("ADMIN")               // subir foto
+                        // Variantes (color / numero) de un producto
+                        .requestMatchers(HttpMethod.POST, "/productos/{id}/variantes").hasAuthority("ADMIN")            // agregar variante
+                        .requestMatchers(HttpMethod.PUT, "/productos/{id}/variantes/{varianteId}").hasAuthority("ADMIN")    // modificar variante
+                        .requestMatchers(HttpMethod.DELETE, "/productos/{id}/variantes/{varianteId}").hasAuthority("ADMIN") // borrar variante
+                        // Pedidos
+                        .requestMatchers(HttpMethod.PUT, "/pedidos/{id}").hasAuthority("ADMIN")                         // cambiar estado del pedido
+
+                        // ---------- 3. SOLO CLIENTE ----------
+                        // Comprar es un acto de CLIENTE: si el ADMIN pudiera pagar, se
+                        // crearia un pedido "de prueba" que descuenta stock real
+                        .requestMatchers(HttpMethod.POST, "/pagos").hasAuthority("CLIENTE")             // pagar el carrito (crea el pedido)
+
+                        // ---------- 4. CUALQUIER USUARIO LOGUEADO ----------
+                        // Que cada uno vea o toque solo lo SUYO (su carrito, sus pedidos,
+                        // sus pagos) lo controla el service (validarDueño), porque
+                        // Spring Security no sabe de quien es cada fila de la base.
+                        // Carrito
+                        .requestMatchers(HttpMethod.GET, "/carritos").authenticated()                   // ver mi carrito
+                        .requestMatchers(HttpMethod.DELETE, "/carritos").authenticated()                // vaciar mi carrito
+                        .requestMatchers(HttpMethod.POST, "/carritos/items").authenticated()            // agregar al carrito
+                        .requestMatchers(HttpMethod.PUT, "/carritos/items/{productoId}").authenticated()    // cambiar cantidad
+                        .requestMatchers(HttpMethod.DELETE, "/carritos/items/{productoId}").authenticated() // sacar del carrito
+                        // Pagos
+                        .requestMatchers(HttpMethod.GET, "/pagos").authenticated()                      // mis pagos (admin: todos)
+                        .requestMatchers(HttpMethod.GET, "/pagos/metodos").authenticated()              // metodos de pago disponibles
+                        .requestMatchers(HttpMethod.GET, "/pagos/{id}").authenticated()                 // ver un pago
+                        // Pedidos
+                        .requestMatchers(HttpMethod.GET, "/pedidos").authenticated()                    // mis pedidos (admin: todos)
+                        .requestMatchers(HttpMethod.GET, "/pedidos/{id}").authenticated()               // ver un pedido
+                        .requestMatchers(HttpMethod.PUT, "/pedidos/{id}/cancelar").authenticated()      // cancelar mi pedido
+                        // Mi cuenta
+                        .requestMatchers(HttpMethod.GET, "/usuarios/me").authenticated()                // ver mis datos
+                        .requestMatchers(HttpMethod.PUT, "/usuarios/me").authenticated()                // editar mis datos
+
+                        // ---------- CUALQUIER OTRA RUTA ----------
+                        // Red de seguridad: lo que no esta en la lista pide login
                         .anyRequest().authenticated())
+
+                // ========================= JWT =========================
+                // STATELESS: el servidor no guarda sesiones; en cada pedido el
+                // usuario se identifica con su token
                 .sessionManagement(session -> session.sessionCreationPolicy(STATELESS))
+                // Como se valida email + contraseña al hacer login (BCrypt)
                 .authenticationProvider(authenticationProvider)
+                // Respuestas de error de seguridad con mensaje:
+                // 401 = no mando token o es invalido | 403 = logueado pero sin permiso
                 .exceptionHandling(ex -> ex
                         .authenticationEntryPoint(jwtAuthEntryPoint)
                         .accessDeniedHandler(jwtAccessDeniedHandler))
+                // Nuestro filtro lee el token del header "Authorization: Bearer ..."
+                // ANTES que el filtro de login de Spring, y deja cargado quien es
+                // el usuario para que se apliquen las reglas de arriba
                 .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
