@@ -85,6 +85,15 @@ public class Producto {
     @Column(name = "descuento_porcentaje", nullable = false, columnDefinition = "numeric(5,2) default 0")
     private BigDecimal descuentoPorcentaje = BigDecimal.ZERO;
 
+    // Baja logica: en vez de borrar la fila (romperia pedidos y carritos
+    // historicos que lo referencian), el producto se marca inactivo. No
+    // aparece en el catalogo del cliente pero el ADMIN lo sigue viendo
+    // (y puede reactivarlo). columnDefinition con "default true" por la
+    // misma razon que descuentoPorcentaje: no romper el ALTER TABLE si ya
+    // hay productos cargados.
+    @Column(name = "activo", nullable = false, columnDefinition = "boolean default true")
+    private Boolean activo = true;
+
     @ManyToOne
     @JoinColumn(name = "categoria_id", nullable = false)
     private Categoria categoria;

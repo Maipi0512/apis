@@ -231,22 +231,33 @@ public class ProductoServiceImpl implements ProductoService {
         return descuentoPorcentaje;
     }
 
+    /**
+     * Baja logica: el producto no se borra (lo seguirian referenciando sus
+     * pedidos historicos), se marca inactivo. Deja de verse en el catalogo
+     * del cliente; el ADMIN lo sigue viendo y puede reactivarlo.
+     */
     @Override
     @Transactional
-    public void deleteProducto(Long id) {
+    public Producto deleteProducto(Long id) {
         Producto producto = productoRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("No se encontro ningun producto con id " + id));
 
-        if (detallePedidoRepository.existsByProductoId(id)) {
-            throw new EntidadEnUsoException(
-                    "No se puede eliminar el producto " + id + " porque tiene pedidos asociados");
-        }
-
-        // Si solo esta en carritos (nadie lo compro), se saca de esos
-        // carritos: si no, la base rechaza el borrado por la clave foranea.
+        // Si esta en algun carrito (nadie lo compro todavia), se saca: un
+        // producto inactivo no deberia seguir apareciendo en una compra en curso.
         itemCarritoRepository.deleteAll(itemCarritoRepository.findByProductoId(id));
 
-        productoRepository.delete(producto);
+        producto.setActivo(false);
+        return productoRepository.save(producto);
+    }
+
+    @Override
+    @Transactional
+    public Producto activarProducto(Long id) {
+        Producto producto = productoRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("No se encontro ningun producto con id " + id));
+
+        producto.setActivo(true);
+        return productoRepository.save(producto);
     }
 
     @Override

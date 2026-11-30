@@ -75,6 +75,10 @@ public class SeguridadConfig {
                         // lo puede hacer el CLIENTE (el service valida que sea suyo)
                         .requestMatchers(HttpMethod.PUT, "/pedidos/*/cancelar").authenticated()
                         .requestMatchers(HttpMethod.PUT, "/pedidos/**").hasAuthority("ADMIN")
+                        // comprar es un acto de CLIENTE: si el ADMIN pudiera pagar,
+                        // se crearia un pedido/pago "de prueba" que descuenta stock
+                        // real y mete plata en caja sin que haya un cliente de verdad
+                        .requestMatchers(HttpMethod.POST, "/pagos").hasAuthority("CLIENTE")
                         .anyRequest().authenticated())
                 .sessionManagement(session -> session.sessionCreationPolicy(STATELESS))
                 .authenticationProvider(authenticationProvider)

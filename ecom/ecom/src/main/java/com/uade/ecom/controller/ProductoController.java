@@ -51,10 +51,17 @@ public class ProductoController {
         return productoService.updateProducto(id, productoRequestDTO);
     }
 
+    // Baja logica: devuelve el producto ya marcado inactivo (no 204), asi
+    // el front lo puede seguir mostrando en el panel como "de baja" sin
+    // tener que volver a pedir la lista entera.
     @DeleteMapping("/{id}")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void deleteProducto(@PathVariable Long id) {
-        productoService.deleteProducto(id);
+    public Producto deleteProducto(@PathVariable Long id) {
+        return productoService.deleteProducto(id);
+    }
+
+    @PutMapping("/{id}/activar")
+    public Producto activarProducto(@PathVariable Long id) {
+        return productoService.activarProducto(id);
     }
 
     /**

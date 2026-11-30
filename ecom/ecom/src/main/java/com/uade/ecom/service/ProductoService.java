@@ -18,7 +18,11 @@ public interface ProductoService {
 
     Producto updateProducto(Long id, ProductoRequestDTO productoRequestDTO);
 
-    void deleteProducto(Long id);
+    /** Baja logica: marca el producto inactivo y devuelve como quedo. */
+    Producto deleteProducto(Long id);
+
+    /** Reactiva un producto que estaba de baja. */
+    Producto activarProducto(Long id);
 
     /**
      * Guarda (o reemplaza) la imagen del producto. Devuelve el producto
