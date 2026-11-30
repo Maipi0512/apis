@@ -64,9 +64,6 @@ public class Producto {
     @Column(name = "stock", nullable = false)
     private Integer stock;
 
-    @Column(name = "activo", nullable = false, columnDefinition = "boolean default true")
-    private boolean activo = true;
-
     // Variaciones (por color, por numero o ambos), cada una con su stock.
     // Viajan en el JSON de /productos para que el front pueda mostrar el
     // selector de color/numero.
@@ -100,7 +97,7 @@ public class Producto {
     // misma razon que descuentoPorcentaje: no romper el ALTER TABLE si ya
     // hay productos cargados.
     @Column(name = "activo", nullable = false, columnDefinition = "boolean default true")
-    private Boolean activo = true;
+    private boolean activo = true;
 
     @ManyToOne
     @JoinColumn(name = "categoria_id", nullable = false)

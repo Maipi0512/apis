@@ -11,5 +11,6 @@
         "JAVA_HOME": "C:\\Program Files\\Eclipse Adoptium\\jdk-25.0.4.101-hotspot",
         "PATH": "C:\\Program Files\\Eclipse Adoptium\\jdk-25.0.4.101-hotspot\\bin;${env:PATH}"
     },
-    "java.debug.settings.onBuildFailureProceed": true
+    "java.debug.settings.onBuildFailureProceed": true,
+    "java.configuration.updateBuildConfiguration": "interactive"
 }
