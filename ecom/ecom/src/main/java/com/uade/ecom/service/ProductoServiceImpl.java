@@ -28,6 +28,8 @@ import com.uade.ecom.util.Validaciones;
 @Service
 public class ProductoServiceImpl implements ProductoService {
 
+    private static final int DESCRIPCION_MAXIMA = 1000;
+
     @Autowired
     private ProductoRepository productoRepository;
 
@@ -61,6 +63,7 @@ public class ProductoServiceImpl implements ProductoService {
 
         Producto producto = new Producto();
         producto.setNombre(productoRequestDTO.getNombre());
+        producto.setDescripcion(limpiar(productoRequestDTO.getDescripcion()));
         producto.setPrecio(productoRequestDTO.getPrecio());
         // Si despues se le agregan variantes, este stock se reemplaza por
         // la suma de las variantes (ver agregarVariante).
@@ -83,7 +86,15 @@ public class ProductoServiceImpl implements ProductoService {
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "No se encontro ninguna categoria con id " + productoRequestDTO.getCategoriaId()));
 
+        if (productoRequestDTO.getActivo() != null) {
+            producto.setActivo(productoRequestDTO.getActivo());
+        }
         producto.setNombre(productoRequestDTO.getNombre());
+        // Si no la mandan (por ejemplo al reactivar) se deja la que tenia;
+        // si la mandan vacia, limpiar() la deja en null (se borra).
+        if (productoRequestDTO.getDescripcion() != null) {
+            producto.setDescripcion(limpiar(productoRequestDTO.getDescripcion()));
+        }
         producto.setPrecio(productoRequestDTO.getPrecio());
         // Con variantes, el stock del producto es la suma de las variantes
         // y se edita por /productos/{id}/variantes: el que venga aca se ignora.
@@ -300,6 +311,10 @@ public class ProductoServiceImpl implements ProductoService {
     private void validarDatosProducto(ProductoRequestDTO dto) {
         if (Validaciones.estaVacio(dto.getNombre())) {
             throw new DatoInvalidoException("El nombre del producto es obligatorio");
+        }
+        if (dto.getDescripcion() != null && dto.getDescripcion().trim().length() > DESCRIPCION_MAXIMA) {
+            throw new DatoInvalidoException(
+                    "La descripcion puede tener hasta " + DESCRIPCION_MAXIMA + " caracteres");
         }
         if (dto.getCategoriaId() == null) {
             throw new DatoInvalidoException("Hay que indicar la categoria del producto (categoriaId)");

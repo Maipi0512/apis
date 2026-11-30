@@ -50,6 +50,11 @@ public class Producto {
     @Column(name = "nombre", nullable = false)
     private String nombre;
 
+    // Opcional: los productos cargados antes de agregar este campo no la
+    // tienen (queda null). El front la muestra en el detalle del producto.
+    @Column(name = "descripcion", length = 1000)
+    private String descripcion;
+
     @Column(name = "precio", nullable = false)
     private BigDecimal precio;
 
@@ -58,6 +63,9 @@ public class Producto {
     // descontarStock). Si no tiene, es el stock propio del producto.
     @Column(name = "stock", nullable = false)
     private Integer stock;
+
+    @Column(name = "activo", nullable = false, columnDefinition = "boolean default true")
+    private boolean activo = true;
 
     // Variaciones (por color, por numero o ambos), cada una con su stock.
     // Viajan en el JSON de /productos para que el front pueda mostrar el
@@ -144,7 +152,7 @@ public class Producto {
      * si el producto tiene variantes, el del producto si no.
      */
     public int stockDisponible(VarianteProducto variante) {
-        return variante != null ? variante.getStock() : stock;
+        return activo ? (variante != null ? variante.getStock() : stock) : 0;
     }
 
     /**
